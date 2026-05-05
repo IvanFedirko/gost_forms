@@ -13,8 +13,9 @@ from re import compile
 from document_builder import SpecificationBuilder, RegisterBuilder, ListOfElementsBuilder, TextDocumentBuilder, DocumentBuilderException
 from common import print, check_call
 
-project_pattern = compile(r'^[А-Я]{4}[-.]\d{2,}\.\d{3,}[0-9.]* \(.*\)$')
-document_pattern = compile(r'^[А-Я]{4}[-.]\d{2,}\.\d{3,}[0-9.]* ((ВП|ПЭ3|РЭ) )?\(.*\)$')
+designator_pattern = r'(?:[А-Я]{4}[-.]\d{2,}\.\d{3,}[0-9.]*|\d{2}\.\d{3}\.\d\.\d{2}\.\d{2}\.\d{3}\.\d{3})'
+project_pattern = compile(rf'^{designator_pattern} \(.*\)$')
+document_pattern = compile(rf'^{designator_pattern} ((ВП|ПЭ3|РЭ) )?\(.*\)$')
 
 
 def check_prerequisites():
