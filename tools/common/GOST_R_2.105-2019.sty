@@ -1,0 +1,135 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{GOST_R_2.105-2019}[2026/05/05 GOST R 2.105-2019 style on top of gostforms]
+
+% =============================================================================
+% GOST_R_2.105-2019.sty — профиль ГОСТ Р 2.105-2019
+%
+% Пакет построен на базе `gostforms.sty` и переопределяет только те параметры,
+% которые нужны для более строгого соответствия ГОСТ Р 2.105-2019:
+% - гарнитура/размер текста;
+% - межстрочный интервал;
+% - абзацный отступ;
+% - интервалы заголовков;
+% - подписи таблиц/рисунков;
+% - служебные окружения для примечаний и примеров.
+% =============================================================================
+
+% Базовые макросы и оформление проекта (титул, подписи, таблицы и т.д.).
+\RequirePackage{gostforms}
+
+% Пакеты точечной донастройки.
+\RequirePackage{setspace}
+\RequirePackage{enumitem}
+\RequirePackage{caption}
+\RequirePackage{titlesec}
+\RequirePackage{ragged2e}
+
+% -----------------------------------------------------------------------------
+% 5.1.1 Шрифт и размер
+% ГОСТ: Times New Roman или Arial, размер 14 (для основного текста).
+% -----------------------------------------------------------------------------
+\setmainfont[Mapping=tex-text]{Times New Roman}
+\setsansfont[Mapping=tex-text]{Arial}
+
+% -----------------------------------------------------------------------------
+% 5.1.2 Межстрочный интервал (полуторный по умолчанию).
+% -----------------------------------------------------------------------------
+\AtBeginDocument{\onehalfspacing}
+
+% -----------------------------------------------------------------------------
+% 5.1.4 Абзацный отступ: пять знаков (12,5—17 мм).
+% -----------------------------------------------------------------------------
+\setlength{\parindent}{12.5mm}
+
+% -----------------------------------------------------------------------------
+% 6.6 Заголовки: полужирные, без переносов, увеличенный интервал.
+% -----------------------------------------------------------------------------
+\newcommand{\gostRNoHyphens}{\hyphenpenalty=10000\exhyphenpenalty=10000\relax}
+
+\titleformat{\section}
+  {\normalfont\bfseries\Large\gostRNoHyphens}
+  {\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\bfseries\large\gostRNoHyphens}
+  {\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+  {\normalfont\bfseries\normalsize\gostRNoHyphens}
+  {\thesubsubsection}{1em}{}
+
+% Не менее 4 высот шрифта между заголовком и соседним текстом.
+\titlespacing*{\section}{\parindent}{4\baselineskip}{4\baselineskip}
+\titlespacing*{\subsection}{\parindent}{4\baselineskip}{4\baselineskip}
+\titlespacing*{\subsubsection}{\parindent}{4\baselineskip}{\baselineskip}
+
+% -----------------------------------------------------------------------------
+% 6.7 Перечисления.
+% -----------------------------------------------------------------------------
+\setlist[itemize]{
+  leftmargin=\parindent,
+  labelsep=0.6em,
+  itemsep=0pt,
+  topsep=0pt,
+  parsep=0pt
+}
+\setlist[enumerate]{
+  leftmargin=\parindent,
+  labelsep=0.6em,
+  itemsep=0pt,
+  topsep=0pt,
+  parsep=0pt
+}
+
+% -----------------------------------------------------------------------------
+% 6.8 Таблицы.
+% -----------------------------------------------------------------------------
+\renewcommand{\arraystretch}{1.35} % приближенно к минимальной высоте строки 8 мм
+\setlength{\tabcolsep}{2.5pt}
+
+\DeclareCaptionLabelFormat{gostRTableLabel}{Таблица~#2}
+\captionsetup[table]{
+  labelformat=gostRTableLabel,
+  labelsep=endash,
+  justification=RaggedRight,
+  singlelinecheck=false,
+  font=bf
+}
+
+% -----------------------------------------------------------------------------
+% 6.9 Рисунки.
+% -----------------------------------------------------------------------------
+\DeclareCaptionLabelFormat{gostRFigureLabel}{Рисунок~#2}
+\captionsetup[figure]{
+  labelformat=gostRFigureLabel,
+  labelsep=endash,
+  justification=centering,
+  singlelinecheck=false,
+  font=bf
+}
+
+% -----------------------------------------------------------------------------
+% 6.12 Примечания и 6.14 Примеры (уменьшенный размер шрифта).
+% -----------------------------------------------------------------------------
+\newenvironment{gostRnote}
+  {\par\small\noindent\textbf{Примечание}~---\ }
+  {\par\normalsize}
+
+\newenvironment{gostRnotes}
+  {\par\small\noindent\textbf{Примечания}\par\begin{enumerate}[leftmargin=2em]}
+  {\end{enumerate}\par\normalsize}
+
+\newenvironment{gostRexample}
+  {\par\small\itshape\noindent\textbf{Пример}~---\ }
+  {\par\normalsize}
+
+% -----------------------------------------------------------------------------
+% Служебные макросы совместимости.
+% -----------------------------------------------------------------------------
+\newcommand{\gostRcontentsname}{Содержание}
+\newcommand{\gostRsetcontentsname}{\renewcommand{\contentsname}{\gostRcontentsname}}
+
+% Защита от висячих строк.
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
+\endinput
