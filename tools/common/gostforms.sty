@@ -1,13 +1,27 @@
-\usepackage{array}
+% =============================================================================
+% gostforms.sty — общие настройки вёрстки для документов по шаблонам ГОСТ
+%
+% Предполагается компиляция через XeLaTeX: используются fontspec, xunicode,
+% babel с русским языком. Задаёт шрифты, отступы, списки, подписи к рисункам
+% и таблицам, оглавление, библиографию, титульный лист и служебные макросы
+% для нумерации пунктов (clause/subclause) и подписей на утверждении.
+% =============================================================================
 
-\usepackage{xunicode}
-\usepackage{xltxtra}
+% --- Пакеты таблиц и Юникода ---
+\usepackage{array}       % расширенные типы колонок (в т.ч. наш >{\centering}p{...})
+\usepackage{xunicode}    % Юникод для XeLaTeX (совместимость с fontspec)
+\usepackage{xltxtra}     % доп. возможности XeLaTeX
+
+% --- Оформление документа и списков ---
 \usepackage{indentfirst, titlesec, titletoc, enumitem}
-\usepackage[singlelinecheck=false]{caption}
-\usepackage{fontspec}
+\usepackage[singlelinecheck=false]{caption}  % подписи без принудительного центрирования однострочных
+\usepackage{fontspec}    % выбор шрифтов OpenType/System
 \usepackage[russian]{babel}
+
+% --- Таблицы с объединением ячеек и многостраничные ---
 \usepackage{multirow, longtable}
 
+% Первичная настройка маркированных списков (ниже, после \thesection, переопределяется снова).
 \setitemize{leftmargin=\parindent, labelsep=*, labelindent=\parindent,
 	labelwidth=5mm, itemindent=10mm, label=–, listparindent=0mm, topsep=0mm,
 	partopsep=0mm, parsep=0mm, itemsep=0mm}
@@ -16,36 +30,44 @@
 	labelwidth=5mm, itemindent=10mm, label=\arabic*), listparindent=0mm, topsep=0mm,
 	partopsep=0mm, parsep=0mm, itemsep=0mm}
 
+% --- Подписи к рисункам и таблицам (ГОСТ: «Рисунок N», «Таблица N», тире-разделитель) ---
 \DeclareCaptionLabelSeparator{gostcapsep}{ – }
 \DeclareCaptionLabelFormat{gostfiglabelfmt}{Рисунок #2}
 \captionsetup[figure]{labelsep=gostcapsep, labelformat=gostfiglabelfmt, font={bf},
 	skip=0mm, justification=centering}
 
+% Повторное объявление того же разделителя (дублирует строку выше; на результат не влияет).
 \DeclareCaptionLabelSeparator{gostcapsep}{ – }
 \DeclareCaptionLabelFormat{gosttablabelfmt}{Таблица #2}
 \captionsetup[table]{labelsep=gostcapsep, labelformat=gosttablabelfmt, font={bf},
 	skip=0mm, justification=RaggedRight}
 
+% --- Основной и моноширинный шрифты (ранняя инициализация; ниже задаётся Mapping=tex-text) ---
 \setmainfont{Times New Roman}
 \setmonofont{Courier New}
 \setmathrm{Times New Roman}
 
+% Длины для ширин колонок в таблицах — задаются в преамбуле документа через \setlength{\colA}{...} и т.д.
 \newlength{\colA}\newlength{\colB}\newlength{\colC}\newlength{\colD}
 \newlength{\colE}\newlength{\colF}\newlength{\colG}\newlength{\colH}
 \newlength{\colI}\newlength{\colJ}\newlength{\colK}\newlength{\colL}
 
+% Тип колонки C{width}: выравнивание по центру в параграфной ячейке фиксированной ширины.
 \newcolumntype{C}[1]{>{\centering}p{#1}}
 
-\setlength{\tabcolsep}{        1.0mm}
-\setlength{\parindent}{      15.00mm}
-\linespread{1.3}
+\setlength{\tabcolsep}{        1.0mm}   % горизонтальный отступ в ячейках tabular/longtable
+\setlength{\parindent}{      15.00mm} % красная строка абзаца
+\linespread{1.3}                        % межстрочный интервал ~1,5 в привычной шкале Word
 
+% Отступы заголовков разделов от полей и текста (верх/низ блока заголовка).
 \titlespacing*{\section}{15mm}{15mm}{14pt}
 \titlespacing*{\subsection}{15mm}{15mm}{14pt}
 \titlespacing*{\subsubsection}{15mm}{15mm}{14pt}
 
+% Ненумерованный раздел по центру (устаревший вариант; ниже переопределяется на \centering без сдвига).
 \newcommand{\gostcentersection}[1]{\section*{\centerline{\hspace*{-30mm}#1}}}
 
+% --- Оформление оглавления (titletoc): отступы меток, лидеры из точек, номера страниц ---
 \titlecontents{section}
     [7mm]
     {}
@@ -67,27 +89,33 @@
     {\hspace*{0mm}}
     { \titlerule*[1.5mm]{.}\contentspage}
 
+% Номера пункта в фиксированной ширине (для ручной нумерации без titlesec-счётчиков разделов).
 \newcommand{\parnum}[0]{\makebox[15mm][l]{\stepcounter{subsection}\thesection.\arabic{subsection}}}
 \newcommand{\subparnum}[0]{\makebox[15mm][l]{\stepcounter{subsubsection}\thesubsection.\arabic{subsubsection}}}
 \newcommand{\subsubparnum}[0]{\makebox[20mm][l]{\stepcounter{paragraph}\thesubsubsection.\arabic{paragraph}}}
 
+% «Клаузулы»: абзац с номером subsection/subsection/paragraph и текстом; refstepcounter — для \ref и оглавления.
 \newcommand{\clause}[1]{\refstepcounter{subsection}{{\makebox[15mm][l]{\thesubsection}}}{#1}}
 \newcommand{\subclause}[1]{\refstepcounter{subsubsection}{{\makebox[15mm][l]{\thesubsubsection}}}{#1}}
 \newcommand{\subsubclause}[1]{\refstepcounter{paragraph}{{\makebox[20mm][l]{\theparagraph}}}{#1}}
 
+% Типографские кавычки «ёлочки» в нижнем регистре (для единообразия в тексте).
 \newcommand{\gostldaq}[0]{\lowercase{«}}
 \newcommand{\gostrdaq}[0]{\lowercase{»}}
 
+% Заголовок-предупреждение без разрыва страницы после предыдущего блока; текст прописными жирным.
 \newcommand{\gostwarning}[1]{
 \nopagebreak[4]\par\noindent\uppercase{\textbf{#1}}
 }
 
+% Вставка рисунка: #1 путь, #2 подпись, #3 label, #4 scale, #5 опция положения [htbp] и т.п.
 \newcommand{\gostfigure}[5]{
 \begin{figure}[#5]\begin{center}
 \includegraphics[scale=#4]{#1}\caption{#2}\label{#3}
 \end{center}\end{figure}
 }
 
+% Запись в .aux «фиктивной» метки с номером последнего рисунка — для подсчёта количества рисунков в документе.
 \def\numberoffigures@putlabel{
 \immediate\write\@auxout{\string
 \newlabel{NumberOfFigures}{{}{\thefigure}{}{page.\thefigure}{}}}%
@@ -95,6 +123,7 @@
 \AtEndDocument{
 \clearpage\numberoffigures@putlabel}
 
+% Аналогично для таблиц.
 \def\numberoftables@putlabel{
 \immediate\write\@auxout{\string
 \newlabel{NumberOfTables}{{}{\thetable}{}{page.\thetable}{}}}%
@@ -102,10 +131,12 @@
 \AtEndDocument{
 \clearpage\numberoftables@putlabel}
 
+% Ссылки на число страниц (нужен пакет lastpage в документе), последний номер рисунка и таблицы.
 \newcommand{\gostnumofpages}[0]{\pageref{LastPage}}
 \newcommand{\gostnumoffigures}[0]{\pageref{NumberOfFigures}}
 \newcommand{\gostnumoftables}[0]{\pageref{NumberOfTables}}
 
+% --- Библиография: новая страница, центрированный заголовок, компактный список с отступом под номер ---
 \newdimen\bibindent
 \setlength\bibindent{1.5em}
 \renewenvironment{thebibliography}[1]
@@ -130,8 +161,10 @@
 \let\@openbib@code\@empty
 
 
+% Только арабские цифры для \thesection (без префикса главы и т.п.).
 \renewcommand*\thesection{\arabic{section}}
 
+% Уточнённая настройка списков: убран itemindent у элементов, суммарный leftmargin = отступ абзаца + 10mm.
 \setitemize{leftmargin=\parindent, labelsep=*, labelindent=\parindent,
         labelwidth=5mm, itemindent=0mm, label=–, listparindent=0mm, topsep=0mm,
         partopsep=0mm, parsep=0mm, itemsep=0mm, leftmargin=\parindent + 10mm}
@@ -140,19 +173,22 @@
         labelwidth=5mm, itemindent=0mm, label=\arabic*), listparindent=0mm, topsep=0mm,
         partopsep=0mm, parsep=0mm, itemsep=0mm, leftmargin=\parindent + 10mm}
 
-
+% Шрифты с классическими TeX-заменами лигатур и тире (--, ---) в текстовом режиме.
 \setmainfont[Mapping=tex-text]{Times New Roman}
 \setmonofont[Mapping=tex-text]{Courier New}
 
+
 \usepackage{fancyhdr}
-\renewcommand{\headrulewidth}{0.0mm}
+\renewcommand{\headrulewidth}{0.0mm}  % без линии под колонтитулом
 
 
+% Подпись и дата: #1 — расшифровка под линией, #2 — год в конце строки с числом и месяцем (поля под чертой).
 \newcommand{\gostsignature}[2]{
 \parbox{60mm}{\hrulefill\hspace*{1mm}#1}\\
 \parbox{60mm}{«\parbox[b]{8mm}{\hspace{1mm}\hrulefill\hspace*{1mm}}»\hspace{1mm}\hrulefill\hspace{1mm}#2 г.}
 }
 
+% Подпись с должностью/ФИО над линией (#1), затем как в \gostsignature (#2 дата пояснение, #3 год).
 \newcommand{\gostsignaturewithpost}[3]{
 \strut\par\vskip-\baselineskip\nointerlineskip
 \parbox{60mm}{\strut\ignorespaces\centering{#1}\unskip\strut}\\
@@ -160,6 +196,7 @@
 \parbox{60mm}{«\parbox[b]{8mm}{\hspace{1mm}\hrulefill\hspace*{1mm}}»\hspace{1mm}\hrulefill\hspace{1mm}#3 г.}
 }
 
+% Титульная страница из семи блоков: сверху (#1), два по центру сверху (#2,#3), середина (#4), два снизу (#5,#6), низ (#7).
 \newcommand{\gosttitle}[7]{
 \begin{titlepage}
 \thispagestyle{plain}
@@ -185,6 +222,7 @@
 }
 
 
+% Запрет переносов в заголовках разделов (русские названия без разрыва по слогам).
 \usepackage{hyphenat}
 \newcommand\nohyphenss{\language\langwohyphens}
 \renewcommand\section{\@startsection {section}{1}{\z@}
@@ -200,21 +238,25 @@
                             {1.5ex \@plus .2ex}
                             {\normalfont\normalsize\bfseries\nohyphenss}}
 
-
+% Рисунок: центрирование без center-окружения, лёгкий сдвиг влево на 5mm для выравнивания с полями.
 \renewcommand{\gostfigure}[5]{
 \begin{figure}[#5]\centering
 \hspace*{-5mm}\includegraphics[scale=#4]{#1}\caption{#2}\label{#3}
 \end{figure}
 }
 
+% Фактические отступы заголовков после переопределения \@startsection (уменьшен вертикальный зазор от предыдущего текста).
 \titlespacing*{\section}{15mm}{0mm}{14pt}
 \titlespacing*{\subsection}{15mm}{0mm}{14pt}
 \titlespacing*{\subsubsection}{15mm}{0mm}{0mm}
 
+% Вложенный маркированный список (уровень 2): без доп. labelindent, отступ 10mm.
 \setitemize[2]{labelindent=0mm, leftmargin=10mm}
 
+% Ненумерованный центрированный заголовок без ручного сдвига -30mm.
 \renewcommand{\gostcentersection}[1]{\section*{\centering{}#1}}
 
+% Подпись с должностью: добавлен вертикальный зазор между блоком ФИО и линией подписи.
 \renewcommand{\gostsignaturewithpost}[3]{
 \strut\par\vskip-\baselineskip\nointerlineskip
 \parbox{60mm}{\strut\ignorespaces\centering{#1}\unskip\strut}\\\vspace{\baselineskip}\vspace{-14pt}
@@ -222,14 +264,17 @@
 \parbox{60mm}{«\parbox[b]{8mm}{\hspace{1mm}\hrulefill\hspace*{1mm}}»\hspace{1mm}\hrulefill\hspace{1mm}#3 г.}
 }
 
+% Запрет сирот и вдов (абзац не начинается/не заканчивается одной строкой на странице).
 \clubpenalty=10000
 \widowpenalty=10000
 
 
+% Вызов в преамбуле документа: удлинить титульный лист на 15mm (для плотной вёрстки блоков).
 \newcommand{\enlargegosttitle}[0]{
 \def\enableenlargegosttitle{}
 }
 
+% Титульная страница с опциональным \enlargegosttitle: временно увеличивает \textheight на одну страницу.
 \renewcommand{\gosttitle}[7]{
 \ifdefined\enableenlargegosttitle
 \enlargethispage*{15mm}
@@ -261,11 +306,12 @@
 \fi
 }
 
+% Финальный вариант подписи: должность (#1) без принудительного \centering в parbox (обычный текст по ширине 60mm).
 \renewcommand{\gostsignaturewithpost}[3]{
 \strut\par\vskip-\baselineskip\nointerlineskip
 \parbox{60mm}{#1}\\\vspace{\baselineskip}\vspace{-14pt}
 \parbox{60mm}{\hrulefill\hspace*{1mm}#2}\\
-\parbox{60mm}{«\parbox[b]{8mm}{\hspace{1mm}\hrulefill\hspace*{1mm}}»\hspace{1mm}\hrulefill\hspace{1mm}#3 г.}
+\parbox{60mm}{«\parbox[b]{8mm}{\hspace{1mm}\hrulefill\hspace*{1mm}}»\hspace{1mm}\hrulefill\hspace*{1mm}#3 г.}
 }
 
 \endinput

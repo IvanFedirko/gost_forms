@@ -2,3 +2,10 @@
 data
 form
 overlay
+
+tools/apps/2.106-form1/2.106-form1
+tools/apps/2.106-form5/2.106-form5
+tools/apps/formgen/formgen
+tools/apps/listofelgen/listofelgen
+
+docs/
