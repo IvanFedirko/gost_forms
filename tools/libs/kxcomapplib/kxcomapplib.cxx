@@ -1,8 +1,12 @@
+#include <algorithm>
 #include <clocale>
 #include <cmath>
 #include <cstring>
 #include <getopt.h>
 #include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
 
 #include <kxparsetablelib.h>
 #include <kxsvglib.h>
@@ -76,6 +80,53 @@ void printUsage(char* app_name)
 }
 
 static const double font_size = 13.3231441;
+static constexpr double k_symbol_width_mm = 0.75;
+
+static std::vector<std::string> wrapTextByWidth(const char* text, double cell_width, KXSvg::Alignment alignment)
+{
+    std::vector<std::string> wrapped;
+    if (text == nullptr || text[0] == '\0')
+        return wrapped;
+
+    // Keep a small padding for readable text in left-aligned cells.
+    const double padding = alignment == KXSvg::Left ? 2.0 : 0.0;
+    const double available_width = std::max(1.0, cell_width - padding);
+    const size_t max_chars = std::max<size_t>(1U, static_cast<size_t>(std::floor(available_width / k_symbol_width_mm)));
+
+    std::istringstream stream(text);
+    std::string current_line;
+    std::string word;
+    while (stream >> word) {
+        if (word.size() > max_chars) {
+            if (!current_line.empty()) {
+                wrapped.push_back(current_line);
+                current_line.clear();
+            }
+            for (size_t offset = 0; offset < word.size(); offset += max_chars)
+                wrapped.push_back(word.substr(offset, max_chars));
+            continue;
+        }
+
+        if (current_line.empty()) {
+            current_line = word;
+            continue;
+        }
+
+        if (current_line.size() + 1U + word.size() <= max_chars)
+            current_line += " " + word;
+        else {
+            wrapped.push_back(current_line);
+            current_line = word;
+        }
+    }
+
+    if (!current_line.empty())
+        wrapped.push_back(current_line);
+    if (wrapped.empty())
+        wrapped.push_back(text);
+
+    return wrapped;
+}
 
 AbstractTable::AbstractTable(Page::PageSize page_size, bool landscape)
     : m_out_dir(".")
@@ -147,32 +198,59 @@ int AbstractTable::buildTable(unsigned int row)
     return 0;
 }
 
-int AbstractTable::fillTable(double y)
+int AbstractTable::fillTable(double y, unsigned int* consumed_lines)
 {
+    if (consumed_lines != nullptr)
+        *consumed_lines = 1U;
+
     if (strcmp(m_columns[0], "H") == 0 && m_columns[1] && strlen(m_columns[1])) {
+        drawRowNumber(y);
         const double len = 0.75 * AbstractTable::strlen(m_columns[1]); /* TODO */
 
         KXSvg::drawText(m_out_file, m_header_x_skip, y, m_font_size, m_columns[1]);
         KXSvg::drawLine(m_out_file, m_header_x_skip - len, y + m_line_height / 4, m_header_x_skip + len, y + m_line_height / 4, false);
     }
     else if (strcmp(m_columns[0], "H2") == 0 && m_columns[1] && strlen(m_columns[1])) {
+        drawRowNumber(y);
         KXSvg::drawText(m_out_file, m_header_x_skip, y, m_font_size, m_columns[1]);
     }
     else if (strcmp(m_columns[0], "L") == 0) {
-        double x = leftMargin();
-
         const unsigned int column_count = columnCount();
+        std::vector<std::vector<std::string>> wrapped_columns(column_count);
+        unsigned int row_visual_lines = 1U;
 
-        for (unsigned int i = 0; i < column_count; x += columnWidth(i), ++i) {
+        for (unsigned int i = 0U; i < column_count; ++i) {
             if (m_columns[i + 1] == nullptr || m_columns[i + 1][0] == '\0')
                 continue;
-            double skip = 0.0;
-            if (columnAlignment(i) == KXSvg::Left)
-                skip = 1.0;
-            else if (columnAlignment(i) == KXSvg::Center)
-                skip = columnWidth(i) / 2.0;
-            KXSvg::drawText(m_out_file, x + skip, y, m_font_size, m_columns[i + 1], columnAlignment(i));
+
+            wrapped_columns[i] = wrapTextByWidth(m_columns[i + 1], columnWidth(i), columnAlignment(i));
+            if (wrapped_columns[i].size() > row_visual_lines)
+                row_visual_lines = static_cast<unsigned int>(wrapped_columns[i].size());
         }
+
+        if (wrapped_columns[0].empty()) {
+            for (unsigned int row = 0U; row < row_visual_lines; ++row)
+                wrapped_columns[0].push_back(std::to_string(++m_data_row_number));
+        }
+
+        for (unsigned int row = 0U; row < row_visual_lines; ++row) {
+            double x = leftMargin();
+            const double row_y = y + row * m_line_height;
+
+            for (unsigned int i = 0; i < column_count; x += columnWidth(i), ++i) {
+                if (row >= wrapped_columns[i].size())
+                    continue;
+                double skip = 0.0;
+                if (columnAlignment(i) == KXSvg::Left)
+                    skip = 1.0;
+                else if (columnAlignment(i) == KXSvg::Center)
+                    skip = columnWidth(i) / 2.0;
+                KXSvg::drawText(m_out_file, x + skip, row_y, m_font_size, wrapped_columns[i][row].c_str(), columnAlignment(i));
+            }
+        }
+
+        if (consumed_lines != nullptr)
+            *consumed_lines = row_visual_lines;
     }
     else
         return -1;
@@ -200,6 +278,7 @@ int AbstractTable::generate(int argc, char** argv)
 
     unsigned int page_num = 1;
     double y = 0;
+    m_data_row_number = 0U;
 
     char out_file_name[256];
 
@@ -232,17 +311,22 @@ int AbstractTable::generate(int argc, char** argv)
         m_in_file.getline(m_single_line, MAX_LINE_LEN - 1);
 
         if (strlen(m_single_line) == 0) {
+            drawRowNumber(y);
+            y += m_line_height;
             m_lines_per_page--;
             continue;
         }
 
         m_columns.parseLine(m_single_line, '\t');
 
-        if (fillTable(y))
+        unsigned int consumed_lines = 1U;
+        if (fillTable(y, &consumed_lines))
             continue;
+        if (consumed_lines == 0U)
+            consumed_lines = 1U;
 
-        m_lines_per_page--;
-        y += m_line_height;
+        m_lines_per_page = consumed_lines >= m_lines_per_page ? 0U : m_lines_per_page - consumed_lines;
+        y += m_line_height * consumed_lines;
 
         if ((m_lines_per_page == 0U) || (m_in_file.eof())) {
             page_num++;
@@ -258,6 +342,17 @@ int AbstractTable::generate(int argc, char** argv)
     }
 
     return 0;
+}
+
+void AbstractTable::drawRowNumber(double y)
+{
+    const std::string row_number = std::to_string(++m_data_row_number);
+    double skip = 0.0;
+    if (columnAlignment(0U) == KXSvg::Left)
+        skip = 1.0;
+    else if (columnAlignment(0U) == KXSvg::Center)
+        skip = columnWidth(0U) / 2.0;
+    KXSvg::drawText(m_out_file, leftMargin() + skip, y, m_font_size, row_number.c_str(), columnAlignment(0U));
 }
 
 void AbstractTable::configureDimensions(Page::PageSize page_size, bool landscape)

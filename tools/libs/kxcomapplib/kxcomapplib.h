@@ -3,6 +3,7 @@
 
 #include <fstream>
 #include <cstddef>
+#include <string>
 
 #include <kxparsetablelib.h>
 #include <kxsvglib.h>
@@ -21,7 +22,8 @@ public:
 protected:
     virtual int buildTable();
     virtual int buildTable(unsigned int row);
-    virtual int fillTable(double y);
+    virtual int fillTable(double y, unsigned int* consumed_lines);
+    void drawRowNumber(double y);
 
     void configureDimensions(Page::PageSize page_size, bool landscape);
     void reconfigureDimensions(unsigned int page_num);
@@ -67,6 +69,7 @@ protected:
 
     const double m_font_size;
     double m_header_x_skip;
+    unsigned int m_data_row_number{ 0U };
 };
 
 #endif
